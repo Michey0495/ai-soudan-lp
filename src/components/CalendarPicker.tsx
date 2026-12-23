@@ -16,70 +16,24 @@ type Props = {
 const HOURS = Array.from({ length: 13 }, (_, i) => i + 8);
 const DAY_LABELS = ["月", "火", "水", "木", "金", "土", "日"];
 
-// 打ち合わせ/研修/セミナー前後に確保するバッファ(時間)
-const BUFFER_HOURS = 1;
-
-type BusyCategory = "meeting" | "training" | "seminar";
-
-type BusyEvent = {
-  date: string;
-  startHour: number;
-  endHour: number;
-  category: BusyCategory;
-};
-
-// Phase1モック。将来 michey0495@gmail.com + mitsuki.yasuda@givery.co.jp のGoogle Calendarから取得した予定で差し替える
-function generateMockBusy(): BusyEvent[] {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const day = today.getDay();
-  const diffToMon = day === 0 ? 6 : day - 1;
-  const monday = new Date(today);
-  monday.setDate(today.getDate() - diffToMon);
-
-  const rel = (n: number) => {
-    const d = new Date(monday);
-    d.setDate(monday.getDate() + n);
-    return formatDateKey(d);
-  };
-
-  return [
-    // 今週
-    { date: rel(0), startHour: 10, endHour: 12, category: "meeting" },
-    { date: rel(2), startHour: 13, endHour: 17, category: "training" },
-    { date: rel(4), startHour: 15, endHour: 16, category: "seminar" },
-    { date: rel(5), startHour: 10, endHour: 11, category: "meeting" },
-    // 翌週
-    { date: rel(8), startHour: 9, endHour: 12, category: "training" },
-    { date: rel(9), startHour: 14, endHour: 15, category: "meeting" },
-    { date: rel(10), startHour: 10, endHour: 11, category: "meeting" },
-    { date: rel(12), startHour: 13, endHour: 17, category: "seminar" },
-    // さらに先
-    { date: rel(15), startHour: 9, endHour: 12, category: "training" },
-    { date: rel(17), startHour: 14, endHour: 18, category: "training" },
-    { date: rel(22), startHour: 10, endHour: 11, category: "meeting" },
-    { date: rel(24), startHour: 13, endHour: 14, category: "seminar" },
-  ];
-}
-
-const MOCK_BUSY = generateMockBusy();
+// 当日の枠は、日程を調整する時間を残すためにこの時間より先だけ選べる
+const LEAD_HOURS = 2;
+// api/_lib/consult.ts の受付上限と揃える。画面で選べた枠が送信時に弾かれるのを防ぐ
+const MAX_DAYS_AHEAD = 90;
 
 function isAvailable(d: Date, hour: number): boolean {
-  const today = new Date();
+  const now = new Date();
+  const today = new Date(now);
   today.setHours(0, 0, 0, 0);
   if (d < today) return false;
+  if (d > addDays(today, MAX_DAYS_AHEAD)) return false;
+  if (formatDateKey(d) !== formatDateKey(now)) return true;
 
-  const dateKey = formatDateKey(d);
-  const slotStart = hour;
-  const slotEnd = hour + 1;
-
-  for (const event of MOCK_BUSY) {
-    if (event.date !== dateKey) continue;
-    const blockedStart = event.startHour - BUFFER_HOURS;
-    const blockedEnd = event.endHour + BUFFER_HOURS;
-    if (slotStart < blockedEnd && slotEnd > blockedStart) return false;
-  }
-  return true;
+  const slotStart = new Date(d);
+  slotStart.setHours(hour, 0, 0, 0);
+  const earliestStart = new Date(now);
+  earliestStart.setHours(now.getHours() + LEAD_HOURS);
+  return slotStart >= earliestStart;
 }
 
 function startOfWeek(d: Date): Date {
@@ -105,6 +59,8 @@ function formatMonthDay(d: Date): string {
   return `${d.getMonth() + 1}/${d.getDate()}`;
 }
 
+// 表示の整形を選択欄と共有するため、ここから公開する。影響は開発時のFast Refreshに限られる
+// eslint-disable-next-line react-refresh/only-export-components
 export function formatSlotLabel(slot: TimeSlot): string {
   const [y, m, d] = slot.date.split("-").map((n) => parseInt(n, 10));
   const date = new Date(y, m - 1, d);
@@ -222,7 +178,7 @@ export function CalendarPicker({ value, onChange, max = 3 }: Props) {
                                 : "bg-brand-50 text-brand-700 hover:bg-brand-100"
                               : "bg-ink-50/40 text-ink-300 cursor-not-allowed",
                         ].join(" ")}
-                        aria-label={`${ds} ${h}:00 ${picked ? `選択中 第${idx + 1}希望` : avail ? "空き" : "埋まっています"}`}
+                        aria-label={`${ds} ${h}:00 ${picked ? `選択中 第${idx + 1}希望` : avail ? "空き" : "選択できません"}`}
                       >
                         {picked ? `第${idx + 1}希望` : avail ? "○" : "—"}
                       </button>
@@ -236,7 +192,7 @@ export function CalendarPicker({ value, onChange, max = 3 }: Props) {
       </div>
 
       <div className="px-4 py-3 border-t border-ink-100 bg-ink-50/40 text-[11px] text-ink-500 flex flex-wrap items-center justify-between gap-2">
-        <span>対応時間 8:00〜21:00(最大60分) / 先約・研修・セミナーの前後1時間は自動で除外</span>
+        <span>対応時間 8:00〜21:00(最大60分) / 日時は申込後のメールで確定します</span>
         <span className="font-semibold text-ink-700 tabular-nums">
           選択中 {value.length} / {max}
         </span>

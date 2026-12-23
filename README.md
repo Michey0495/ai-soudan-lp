@@ -71,3 +71,21 @@ export default defineConfig([
   },
 ])
 ```
+
+## 予約フォームの送信
+
+予約フォームは`/api/consult`に送信し、サーバー関数がSMTPで運営あての通知を送ります。VercelのEnvironment Variablesに次の値を設定してください。
+
+| 環境変数 | 必須 | 意味 |
+|---|---|---|
+| `SMTP_HOST` | 必須 | SMTPサーバーのホスト名 |
+| `SMTP_PORT` | 任意 | SMTPのポート番号。未設定時は465 |
+| `SMTP_USER` | 必須 | SMTPの認証ユーザー名 |
+| `SMTP_PASS` | 必須 | SMTPの認証パスワード |
+| `MAIL_FROM` | 必須 | 差出人のメールアドレス |
+| `NOTIFY_EMAIL` | 必須 | 申込の通知を受け取る運営のメールアドレス |
+| `ALLOWED_ORIGINS` | 任意 | 送信を許可するOriginをカンマ区切りで指定。未設定時は本番の2ドメイン |
+
+必須の値が1つでも無い場合、APIは503を返し、画面には送信失敗の文言が表示されます。
+
+送信にはXserverのメールアカウント`contact@ai-soudan.jp`を使います。ai-soudan.jpはSMTP認証の国外アクセス制限を有効にしているので、`vercel.json`の`regions`でサーバー関数を東京リージョン（`hnd1`）に固定しています。リージョンを変えると、SMTPの認証が拒否されます。

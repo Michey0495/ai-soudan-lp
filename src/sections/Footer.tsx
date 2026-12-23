@@ -21,28 +21,27 @@ export function Footer() {
           <div>
             <div className="text-xs font-bold text-white/80 mb-3 tracking-wider">SERVICE</div>
             <ul className="space-y-2 text-sm text-white/70">
-              <li><a href="#service" className="hover:text-white">サービス</a></li>
-              <li><a href="#flow" className="hover:text-white">相談の流れ</a></li>
-              <li><a href="#retainer" className="hover:text-white">月次顧問</a></li>
-              <li><a href="#pricing" className="hover:text-white">料金</a></li>
+              <li><a href="/#service" className="hover:text-white">サービス</a></li>
+              <li><a href="/#flow" className="hover:text-white">相談の流れ</a></li>
+              <li><a href="/#retainer" className="hover:text-white">月次顧問</a></li>
+              <li><a href="/#pricing" className="hover:text-white">料金</a></li>
             </ul>
           </div>
 
           <div>
             <div className="text-xs font-bold text-white/80 mb-3 tracking-wider">INFO</div>
             <ul className="space-y-2 text-sm text-white/70">
-              <li><a href="#cases" className="hover:text-white">実績・事例</a></li>
-              <li><a href="#faq" className="hover:text-white">よくある質問</a></li>
-              <li><a href="#cta" className="hover:text-white">無料相談予約</a></li>
+              <li><a href="/#cases" className="hover:text-white">実績・事例</a></li>
+              <li><a href="/#faq" className="hover:text-white">よくある質問</a></li>
+              <li><a href="/#cta" className="hover:text-white">無料相談予約</a></li>
             </ul>
           </div>
 
           <div>
             <div className="text-xs font-bold text-white/80 mb-3 tracking-wider">LEGAL</div>
             <ul className="space-y-2 text-sm text-white/70">
-              <li><a href="#" className="hover:text-white">プライバシーポリシー</a></li>
-              <li><a href="#" className="hover:text-white">特定商取引法に基づく表記</a></li>
-              <li><a href="#" className="hover:text-white">運営会社</a></li>
+              <li><a href="/privacy" className="hover:text-white">プライバシーポリシー</a></li>
+              <li><a href="/privacy#operator" className="hover:text-white">運営会社</a></li>
             </ul>
           </div>
         </div>

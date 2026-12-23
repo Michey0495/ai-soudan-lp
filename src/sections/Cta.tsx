@@ -15,9 +15,10 @@ type FormState = {
   slots: TimeSlot[];
   message: string;
   agreement: boolean;
+  website: string;
 };
 
-type SubmitStatus = "idle" | "sending" | "success" | "error";
+type SubmitStatus = "idle" | "sending" | "success";
 
 const initialState: FormState = {
   alias: "",
@@ -25,9 +26,30 @@ const initialState: FormState = {
   slots: [],
   message: "",
   agreement: false,
+  website: "",
 };
 
+const HTTP_OK = 200;
+const HTTP_BAD_REQUEST = 400;
+const INVALID_INPUT_MESSAGE = "入力内容を確認してください";
+const SEND_FAILED_MESSAGE = "送信できませんでした。時間をおいて、もう一度お試しください。";
+
 const priorityLabels = ["第1希望", "第2希望", "第3希望"];
+
+// 成功ならnull、失敗なら画面に出す文言を返す
+async function submitConsult(form: FormState): Promise<string | null> {
+  try {
+    const response = await fetch("/api/consult", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(form),
+    });
+    if (response.status === HTTP_OK) return null;
+    return response.status === HTTP_BAD_REQUEST ? INVALID_INPUT_MESSAGE : SEND_FAILED_MESSAGE;
+  } catch {
+    return SEND_FAILED_MESSAGE;
+  }
+}
 
 export function Cta() {
   const [form, setForm] = useState<FormState>(initialState);
@@ -51,14 +73,13 @@ export function Cta() {
     setStatus("sending");
     setErrorMessage("");
 
-    try {
-      // Phase1: 送信APIは未接続。UI側で完結させる。将来的にFormspree/Resend等に差し替える想定。
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      setStatus("success");
-    } catch {
-      setStatus("error");
-      setErrorMessage("送信に失敗しました。お手数ですが再度お試しください。");
+    const failure = await submitConsult(form);
+    if (failure) {
+      setErrorMessage(failure);
+      setStatus("idle");
+      return;
     }
+    setStatus("success");
   };
 
   if (status === "success") {
@@ -202,7 +223,7 @@ export function Cta() {
                 className="mt-0.5 w-4 h-4 accent-brand-500"
               />
               <span className="text-xs text-ink-700 leading-relaxed">
-                <a href="#" className="underline hover:text-brand-600">プライバシーポリシー</a>に同意の上、申し込みます。入力内容は相談対応の目的のみに使用し、第三者には提供しません。
+                <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline hover:text-brand-600">プライバシーポリシー</a>に同意の上、申し込みます。入力内容は相談対応の目的のみに使用し、第三者には提供しません。
               </span>
             </label>
 
@@ -223,6 +244,18 @@ export function Cta() {
             <p className="text-[11px] text-ink-500 text-center leading-relaxed">
               受信後、営業日24時間以内に日程調整のメールをお送りします。
             </p>
+
+            {/* botの自動入力を見分けるための欄。余白がずれないよう末尾に置く */}
+            <input
+              type="text"
+              name="website"
+              value={form.website}
+              onChange={(e) => handleChange("website", e.target.value)}
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              className="absolute -left-[9999px]"
+            />
           </form>
 
           <div className="mt-10 grid grid-cols-2 md:grid-cols-4 gap-3 max-w-2xl mx-auto">

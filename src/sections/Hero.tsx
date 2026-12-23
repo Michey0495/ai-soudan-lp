@@ -1,4 +1,4 @@
-import { IconArrowRight, IconLock, IconIncognito, IconClock, IconCameraOff, IconSparkle } from "../components/Icon";
+import { IconArrowRight, IconLock, IconIncognito, IconClock, IconSparkle } from "../components/Icon";
 
 const infoCards = [
   {
